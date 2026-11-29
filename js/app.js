@@ -24,13 +24,16 @@ import {
   calculateRangeMinutes,
   buildCsvFromBlocks,
 } from './calculator.js';
+import { resolveLanguage, t } from './i18n.js';
 
 const STORAGE_KEYS = {
   THEME: 'calc_theme',
+  LANG: 'calc_lang',
   BLOCKS: 'calc_time_blocks_v2',
 };
 
 const calc = new TimeCalculator(loadBlocks());
+let currentLang = loadInitialLanguage();
 let toastTimer = null;
 
 const $ = (id) => document.getElementById(id);
@@ -48,6 +51,7 @@ const els = {
   // Header & Mode
   btnModeSex: $('btn-mode-sexagesimal'),
   btnModeDec: $('btn-mode-decimal'),
+  btnLangToggle: $('btn-lang-toggle'),
   btnThemeToggle: $('btn-theme-toggle'),
   iconSun: $('icon-sun'),
   iconMoon: $('icon-moon'),
@@ -77,6 +81,7 @@ const els = {
   drawerBackdrop: $('drawer-backdrop'),
   logCount: $('log-count'),
   logEmpty: $('log-empty'),
+  emptyBody: $('empty-body'),
   logList: $('log-list'),
   sumadoHhmm: $('sumado-hhmm'),
   sumadoDec: $('sumado-dec'),
@@ -93,8 +98,46 @@ const els = {
 };
 
 /* =========================================================
-   Persistence
+   Persistence & Language
    ========================================================= */
+function loadInitialLanguage() {
+  let saved = null;
+  try {
+    saved = localStorage.getItem(STORAGE_KEYS.LANG);
+  } catch (_) {}
+  const browserLang = (navigator.languages && navigator.languages[0]) || navigator.language || 'es';
+  return resolveLanguage(saved, browserLang);
+}
+
+function applyLanguage(lang, persist = true) {
+  currentLang = lang;
+  document.documentElement.lang = lang;
+  document.title = t(lang, 'pageTitle');
+
+  document.querySelectorAll('[data-i18n]').forEach((el) => {
+    const key = el.getAttribute('data-i18n');
+    if (key) el.textContent = t(lang, key);
+  });
+
+  if (els.emptyBody) {
+    els.emptyBody.innerHTML = t(lang, 'emptyBody');
+  }
+
+  if (els.btnLangToggle) {
+    els.btnLangToggle.textContent = lang.toUpperCase();
+    els.btnLangToggle.title = t(lang, 'langSwitchTitle');
+    els.btnLangToggle.setAttribute('aria-label', t(lang, 'langSwitchTitle'));
+  }
+
+  applyTheme(getCurrentTheme(), false);
+
+  if (persist) {
+    try {
+      localStorage.setItem(STORAGE_KEYS.LANG, lang);
+    } catch (_) {}
+  }
+}
+
 function loadBlocks() {
   try {
     const raw = localStorage.getItem(STORAGE_KEYS.BLOCKS);
@@ -113,7 +156,11 @@ function saveBlocks() {
 }
 
 function nowTime() {
-  return new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+  return new Date().toLocaleTimeString(t(currentLang, 'locale'), {
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  });
 }
 
 /* =========================================================
@@ -131,7 +178,11 @@ function applyTheme(theme, persist = true) {
   const isDark = theme === 'dark';
   els.iconSun.style.display = isDark ? 'block' : 'none';
   els.iconMoon.style.display = isDark ? 'none' : 'block';
-  els.btnThemeToggle.setAttribute('aria-label', isDark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro');
+  els.btnThemeToggle.setAttribute(
+    'aria-label',
+    isDark ? t(currentLang, 'themeToLight') : t(currentLang, 'themeToDark')
+  );
+  els.btnThemeToggle.title = isDark ? t(currentLang, 'themeToLight') : t(currentLang, 'themeToDark');
   if (persist) {
     try {
       localStorage.setItem(STORAGE_KEYS.THEME, theme);
@@ -151,7 +202,7 @@ function showToast(msg) {
   }, 1900);
 }
 
-async function copyToClipboard(text, successMsg = 'Copiado al portapapeles') {
+async function copyToClipboard(text, successMsg) {
   try {
     if (navigator.clipboard && navigator.clipboard.writeText) {
       await navigator.clipboard.writeText(text);
@@ -165,9 +216,9 @@ async function copyToClipboard(text, successMsg = 'Copiado al portapapeles') {
       document.execCommand('copy');
       document.body.removeChild(ta);
     }
-    showToast(successMsg);
+    showToast(successMsg || t(currentLang, 'toastCopied'));
   } catch (_) {
-    showToast('No se pudo copiar');
+    showToast(t(currentLang, 'toastCopyError'));
   }
 }
 
@@ -185,13 +236,21 @@ function renderAll() {
   els.btnModeDec.setAttribute('aria-pressed', String(!isSex));
 
   // Display screen
-  els.screenModeText.textContent = isSex ? 'HORAS NORMALES (HH:MM)' : 'MODO DECIMAL (0.00)';
-  els.screenStatus.textContent = state.statusText;
+  els.screenModeText.textContent = isSex
+    ? t(currentLang, 'screenModeNormal')
+    : t(currentLang, 'screenModeDecimal');
+
+  const statusKey = state.pendingSign >= 0
+    ? (calc.hasInput() ? 'statusAdding' : 'statusReadyAdd')
+    : (calc.hasInput() ? 'statusSubbing' : 'statusReadySub');
+  els.screenStatus.textContent = t(currentLang, statusKey);
   els.screenStatus.classList.toggle('is-sub', state.pendingSign < 0);
 
   els.displayPrimary.textContent = state.primary;
   els.displayUnit.textContent = state.unit;
-  els.displayEquivLabel.textContent = state.equivLabel;
+  els.displayEquivLabel.textContent = isSex
+    ? t(currentLang, 'equivDecimal')
+    : t(currentLang, 'equivHhmm');
   els.displayEquivValue.textContent = state.equivValue;
 
   els.displayTotalValue.textContent = isSex ? totals.balanceSexagesimal : totals.balanceDecimal;
@@ -199,7 +258,7 @@ function renderAll() {
 
   // Keypad dynamic state
   els.keyExtra.textContent = isSex ? '00' : '.';
-  els.keyExtra.setAttribute('aria-label', isSex ? 'Doble cero' : 'Punto decimal');
+  els.keyExtra.setAttribute('aria-label', isSex ? '00' : '.');
   els.keyUndo.disabled = !state.canUndo;
   els.keySub.classList.toggle('is-active', state.pendingSign < 0);
   els.keyAdd.classList.remove('is-active');
@@ -217,7 +276,7 @@ function renderAll() {
   els.footerTotalHhmm.textContent = isSex ? totals.balanceSexagesimal : totals.balanceDecimal;
   els.footerTotalDec.textContent = isSex ? totals.balanceDecimal : totals.balanceSexagesimal;
 
-  // Range preview adapts to active mode
+  // Range preview adapts to active mode & language
   updateRangePreview();
 
   // Counts
@@ -246,8 +305,8 @@ function renderAll() {
     signBtn.type = 'button';
     signBtn.className = `block-sign-btn ${isAdd ? 'is-add' : 'is-sub'}`;
     signBtn.textContent = isAdd ? '+' : '−';
-    signBtn.title = 'Clic para invertir entre sumar y restar';
-    signBtn.setAttribute('aria-label', isAdd ? 'Cambiar bloque a restado' : 'Cambiar bloque a sumado');
+    signBtn.title = t(currentLang, 'flipSignTitle');
+    signBtn.setAttribute('aria-label', t(currentLang, 'flipSignTitle'));
     signBtn.addEventListener('click', () => {
       calc.toggleBlockSign(block.id);
       renderAll();
@@ -295,8 +354,8 @@ function renderAll() {
     const delBtn = document.createElement('button');
     delBtn.type = 'button';
     delBtn.className = 'block-del-btn';
-    delBtn.setAttribute('aria-label', 'Eliminar bloque');
-    delBtn.title = 'Eliminar bloque';
+    delBtn.setAttribute('aria-label', t(currentLang, 'deleteBlockTitle'));
+    delBtn.title = t(currentLang, 'deleteBlockTitle');
     delBtn.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>`;
     delBtn.addEventListener('click', () => {
       calc.deleteBlock(block.id);
@@ -318,7 +377,7 @@ function updateRangePreview() {
     els.rangePreviewValue.textContent = isSex ? '00:00 · 0.00 h' : '0.00 h · 00:00';
     return;
   }
-  const suffix = res.overnight ? ' (+1 día)' : '';
+  const suffix = res.overnight ? t(currentLang, 'rangeOvernightLong') : '';
   const sexStr = formatMinutesToSexagesimal(res.minutes);
   const decStr = `${formatMinutesToDecimal(res.minutes, true)} h`;
   els.rangePreviewValue.textContent = isSex
@@ -331,39 +390,44 @@ function updateRangePreview() {
    ========================================================= */
 function copySummary() {
   if (calc.blocks.length === 0) {
-    showToast('No hay bloques para copiar');
+    showToast(t(currentLang, 'toastNoCopy'));
     return;
   }
-  const t = calc.getTotals();
+  const totals = calc.getTotals();
   const lines = calc.blocks.map((b, i) => {
     const sign = b.sign >= 0 ? '+' : '-';
     const note = b.label ? ` (${b.label})` : '';
     return `${i + 1}. ${sign}${formatMinutesToSexagesimal(b.minutes)} (${formatMinutesToDecimal(b.minutes, true)} h)${note}`;
   });
   lines.push('---');
-  lines.push(`Sumado (+): ${t.sumadoSexagesimal} (${t.sumadoDecimal})`);
-  lines.push(`Restado (-): ${t.restadoSexagesimal} (${t.restadoDecimal})`);
-  lines.push(`Balance neto: ${t.balanceSexagesimal} (${t.balanceDecimal})`);
-  copyToClipboard(lines.join('\n'), 'Resumen copiado');
+  lines.push(`${t(currentLang, 'sumadoLabel')}: ${totals.sumadoSexagesimal} (${totals.sumadoDecimal})`);
+  lines.push(`${t(currentLang, 'restadoLabel')}: ${totals.restadoSexagesimal} (${totals.restadoDecimal})`);
+  lines.push(`${t(currentLang, 'balanceLabel')}: ${totals.balanceSexagesimal} (${totals.balanceDecimal})`);
+  copyToClipboard(lines.join('\n'), t(currentLang, 'toastCopied'));
 }
 
 function exportCsv() {
   if (calc.blocks.length === 0) {
-    showToast('No hay bloques para exportar');
+    showToast(t(currentLang, 'toastNoCsv'));
     return;
   }
-  const csv = buildCsvFromBlocks(calc.blocks);
+  const csv = buildCsvFromBlocks(calc.blocks, {
+    headers: t(currentLang, 'csvHeaders'),
+    sumado: t(currentLang, 'csvSumado'),
+    restado: t(currentLang, 'csvRestado'),
+    balance: t(currentLang, 'csvBalance'),
+  });
   const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   const today = new Date().toISOString().slice(0, 10);
   a.href = url;
-  a.download = `calculadora-horas-${today}.csv`;
+  a.download = `${t(currentLang, 'csvFilenamePrefix')}-${today}.csv`;
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
   URL.revokeObjectURL(url);
-  showToast('Archivo CSV descargado');
+  showToast(t(currentLang, 'toastCsvDone'));
 }
 
 /* =========================================================
@@ -396,6 +460,12 @@ function bindEvents() {
     applyTheme(getCurrentTheme() === 'dark' ? 'light' : 'dark', true);
   });
 
+  els.btnLangToggle.addEventListener('click', () => {
+    const next = currentLang === 'es' ? 'en' : 'es';
+    applyLanguage(next, true);
+    renderAll();
+  });
+
   els.btnModeSex.addEventListener('click', () => {
     calc.setMode(MODES.SEXAGESIMAL);
     renderAll();
@@ -409,7 +479,7 @@ function bindEvents() {
   els.quickButtons.forEach((btn) => {
     btn.addEventListener('click', () => {
       const mins = parseInt(btn.dataset.quick, 10);
-      calc.quickAdd(mins, nowTime());
+      calc.quickAdd(mins, nowTime(), t(currentLang, 'quickBlockLabel'));
       renderAll();
     });
   });
@@ -434,7 +504,7 @@ function bindEvents() {
       case 'ac':
         calc.clearAll();
         renderAll();
-        showToast('Todo reiniciado');
+        showToast(t(currentLang, 'toastResetAll'));
         break;
       case 'c':
         calc.clearEntry();
@@ -447,7 +517,7 @@ function bindEvents() {
       case 'undo':
         if (calc.undo()) {
           renderAll();
-          showToast('Acción deshecha');
+          showToast(t(currentLang, 'toastUndone'));
         }
         break;
       case 'extra':
@@ -475,9 +545,12 @@ function bindEvents() {
     const added = calc.addRangeBlock(els.inputRangeStart.value, els.inputRangeEnd.value, 1, nowTime());
     if (added) {
       renderAll();
-      showToast(`Sumado ${formatMinutesToSexagesimal(added.minutes)}`);
+      const val = calc.mode === MODES.SEXAGESIMAL
+        ? formatMinutesToSexagesimal(added.minutes)
+        : `${formatMinutesToDecimal(added.minutes, true)} h`;
+      showToast(`${t(currentLang, 'toastAdded')} ${val}`);
     } else {
-      showToast('Introduce un rango mayor que 00:00');
+      showToast(t(currentLang, 'toastRangeZero'));
     }
   });
 
@@ -485,9 +558,12 @@ function bindEvents() {
     const added = calc.addRangeBlock(els.inputRangeStart.value, els.inputRangeEnd.value, -1, nowTime());
     if (added) {
       renderAll();
-      showToast(`Restado ${formatMinutesToSexagesimal(added.minutes)}`);
+      const val = calc.mode === MODES.SEXAGESIMAL
+        ? formatMinutesToSexagesimal(added.minutes)
+        : `${formatMinutesToDecimal(added.minutes, true)} h`;
+      showToast(`${t(currentLang, 'toastSubtracted')} ${val}`);
     } else {
-      showToast('Introduce un rango mayor que 00:00');
+      showToast(t(currentLang, 'toastRangeZero'));
     }
   });
 
@@ -497,7 +573,7 @@ function bindEvents() {
   els.btnClearLog.addEventListener('click', () => {
     if (calc.clearBlocks()) {
       renderAll();
-      showToast('Bloques limpiados (Ctrl+Z para deshacer)');
+      showToast(t(currentLang, 'toastCleared'));
     }
   });
 
@@ -516,7 +592,7 @@ function bindEvents() {
       if (calc.undo()) {
         flashKey('key-undo');
         renderAll();
-        showToast('Acción deshecha');
+        showToast(t(currentLang, 'toastUndone'));
       }
       return;
     }
@@ -603,8 +679,7 @@ function bindEvents() {
 }
 
 // Init
-applyTheme(getCurrentTheme(), false);
-updateRangePreview();
+applyLanguage(currentLang, false);
 renderAll();
 bindEvents();
 

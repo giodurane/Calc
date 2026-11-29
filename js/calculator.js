@@ -135,7 +135,7 @@ export function calculateRangeMinutes(startTime, endTime) {
  * @param {Array<{sign: number, minutes: number, timestamp: string, label?: string}>} blocks
  * @returns {string}
  */
-export function buildCsvFromBlocks(blocks) {
+export function buildCsvFromBlocks(blocks, labels = {}) {
   const escapeCsv = (val) => {
     const str = String(val ?? '');
     if (/[",\n;]/.test(str)) {
@@ -144,12 +144,15 @@ export function buildCsvFromBlocks(blocks) {
     return str;
   };
 
+  const headers = labels.headers || ['#', 'Hora registro', 'Operación', 'HH:MM', 'Decimal (h)', 'Minutos', 'Nota'];
+  const sumadoLabel = labels.sumado || 'SUMADO (+)';
+  const restadoLabel = labels.restado || 'RESTADO (-)';
+  const balanceLabel = labels.balance || 'BALANCE NETO';
+
   let sumado = 0;
   let restado = 0;
 
-  const rows = [
-    ['#', 'Hora registro', 'Operación', 'HH:MM', 'Decimal (h)', 'Minutos', 'Nota'].join(','),
-  ];
+  const rows = [headers.join(',')];
 
   blocks.forEach((b, idx) => {
     const signedMins = b.sign >= 0 ? b.minutes : -b.minutes;
@@ -171,9 +174,9 @@ export function buildCsvFromBlocks(blocks) {
 
   const balance = sumado - restado;
   rows.push('');
-  rows.push(['', '', 'SUMADO (+)', formatMinutesToSexagesimal(sumado), formatMinutesToDecimal(sumado, true), Math.round(sumado), ''].join(','));
-  rows.push(['', '', 'RESTADO (-)', formatMinutesToSexagesimal(restado), formatMinutesToDecimal(restado, true), Math.round(restado), ''].join(','));
-  rows.push(['', '', 'BALANCE NETO', formatMinutesToSexagesimal(balance), formatMinutesToDecimal(balance, true), Math.round(balance), ''].join(','));
+  rows.push(['', '', sumadoLabel, formatMinutesToSexagesimal(sumado), formatMinutesToDecimal(sumado, true), Math.round(sumado), ''].join(','));
+  rows.push(['', '', restadoLabel, formatMinutesToSexagesimal(restado), formatMinutesToDecimal(restado, true), Math.round(restado), ''].join(','));
+  rows.push(['', '', balanceLabel, formatMinutesToSexagesimal(balance), formatMinutesToDecimal(balance, true), Math.round(balance), ''].join(','));
 
   return '\uFEFF' + rows.join('\n');
 }
@@ -411,11 +414,11 @@ export class TimeCalculator {
    * @param {string} timestamp
    * @returns {object|null}
    */
-  quickAdd(minutesToAdd, timestamp = '') {
+  quickAdd(minutesToAdd, timestamp = '', label = 'Acceso rápido') {
     if (!Number.isFinite(minutesToAdd) || minutesToAdd <= 0) return null;
 
     if (!this.hasInput()) {
-      const block = this._addBlock(minutesToAdd, this.pendingSign, 'Acceso rápido', timestamp);
+      const block = this._addBlock(minutesToAdd, this.pendingSign, label, timestamp);
       this.pendingSign = 1;
       return block;
     }

@@ -1,11 +1,12 @@
 # Calc — Calculadora de Horas Sexagesimal y Decimal
 
+[![Tests](https://github.com/giodurane/Calc/actions/workflows/ci.yml/badge.svg)](https://github.com/giodurane/Calc/actions/workflows/ci.yml)
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](./LICENSE)
 [![GitHub Pages](https://img.shields.io/badge/Demo-GitHub%20Pages-1d4ed8.svg)](https://giodurane.github.io/Calc/)
 [![PWA Ready](https://img.shields.io/badge/PWA-iOS%20%7C%20Android%20%7C%20Desktop-0f9d58.svg)](./manifest.json)
 [![Zero Dependencies](https://img.shields.io/badge/Dependencies-0-5a6270.svg)](#arquitectura)
 
-Aplicación web progresiva (**PWA**) ligera, rápida y sin dependencias para sumar, restar y convertir bloques de tiempo en formato **sexagesimal (`HH:MM`)** y **decimal (`0.00 h`)** en tiempo real.
+Aplicación web progresiva (**PWA**) ligera, rápida, bilingüe (**ES / EN**) y sin dependencias externas (fuentes nativas del sistema) para sumar, restar y convertir bloques de tiempo en formato **sexagesimal (`HH:MM`)** y **decimal (`0.00 h`)** en tiempo real.
 
 👉 **Para utilizarla:** [https://giodurane.github.io/Calc/](https://giodurane.github.io/Calc/)
 

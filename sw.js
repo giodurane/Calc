@@ -16,7 +16,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-const CACHE_NAME = 'calc-pwa-v6';
+const CACHE_NAME = 'calc-pwa-v7';
 
 const APP_ASSETS = [
   './',
@@ -24,6 +24,7 @@ const APP_ASSETS = [
   './css/styles.css',
   './js/app.js',
   './js/calculator.js',
+  './js/i18n.js',
   './manifest.json',
   './assets/icon.svg',
   './assets/icon-180.png',

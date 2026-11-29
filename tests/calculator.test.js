@@ -12,6 +12,7 @@ import {
   calculateRangeMinutes,
   buildCsvFromBlocks,
 } from '../js/calculator.js';
+import { resolveLanguage, t } from '../js/i18n.js';
 
 test('starts at 00:00 with zero totals', () => {
   const calc = new TimeCalculator();
@@ -150,4 +151,23 @@ test('CSV export includes UTF-8 BOM, block rows, and summary totals', () => {
   assert.equal(csv.startsWith('\uFEFF'), true);
   assert.match(csv, /01:30,1\.50,90/);
   assert.match(csv, /BALANCE NETO,01:00,1\.00,60/);
+});
+
+test('i18n resolves ES/EN from saved preference or browser locale and translates CSV labels', () => {
+  assert.equal(resolveLanguage(null, 'es-ES'), 'es');
+  assert.equal(resolveLanguage(null, 'en-US'), 'en');
+  assert.equal(resolveLanguage(null, 'fr-FR'), 'en');
+  assert.equal(resolveLanguage('es', 'en-US'), 'es');
+  assert.equal(resolveLanguage('en', 'es-ES'), 'en');
+
+  const calc = new TimeCalculator();
+  calc.quickAdd(60, '10:00', t('en', 'quickBlockLabel'));
+  const csvEn = buildCsvFromBlocks(calc.blocks, {
+    headers: t('en', 'csvHeaders'),
+    sumado: t('en', 'csvSumado'),
+    restado: t('en', 'csvRestado'),
+    balance: t('en', 'csvBalance'),
+  });
+  assert.match(csvEn, /Logged at,Operation/);
+  assert.match(csvEn, /NET BALANCE,01:00,1\.00,60/);
 });

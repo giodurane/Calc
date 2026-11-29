@@ -30,9 +30,6 @@
   <link rel="icon" type="image/svg+xml" href="./assets/icon.svg" />
   <link rel="apple-touch-icon" sizes="180x180" href="./assets/icon-180.png" />
   <link rel="manifest" href="./manifest.json" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./css/styles.css" />
   <script>
     (function () {
@@ -57,26 +54,30 @@
         </svg>
       </div>
       <div>
-        <h1 class="brand-title">Calculadora de Horas</h1>
-        <p class="brand-subtitle">Suma y resta bloques de tiempo al instante</p>
+        <h1 class="brand-title" data-i18n="brandTitle">Calculadora de Horas</h1>
+        <p class="brand-subtitle" data-i18n="brandSubtitle">Suma y resta bloques de tiempo al instante</p>
       </div>
     </div>
 
     <div class="header-controls">
       <div class="mode-pill" role="group" aria-label="Modo de cálculo">
         <button type="button" id="btn-mode-sexagesimal" class="mode-btn" data-mode="sexagesimal" aria-pressed="true">
-          <span>Normal</span>
+          <span data-i18n="modeNormal">Normal</span>
           <span class="mode-tag">HH:MM</span>
         </button>
         <button type="button" id="btn-mode-decimal" class="mode-btn" data-mode="decimal" aria-pressed="false">
-          <span>Decimal</span>
+          <span data-i18n="modeDecimal">Decimal</span>
           <span class="mode-tag">0.00</span>
         </button>
       </div>
 
       <button type="button" id="btn-open-log" class="icon-btn log-toggle-btn" aria-label="Abrir bloques registrados" aria-controls="log-panel" aria-expanded="false">
-        <span>Log</span>
+        <span data-i18n="logButton">Log</span>
         <span id="mobile-log-badge" class="log-badge" data-count="0">0</span>
+      </button>
+
+      <button type="button" id="btn-lang-toggle" class="icon-btn lang-btn" aria-label="Cambiar idioma" title="Switch to English">
+        ES
       </button>
 
       <button type="button" id="btn-theme-toggle" class="icon-btn" aria-label="Cambiar tema claro u oscuro" title="Cambiar tema (Claro / Oscuro)">
@@ -115,14 +116,14 @@
             <strong id="display-equiv-value">0.00 h</strong>
           </span>
           <span class="display-total">
-            Total: <strong id="display-total-value">00:00</strong>
+            <span data-i18n="totalLabel">Total:</span> <strong id="display-total-value">00:00</strong>
           </span>
         </div>
       </div>
 
       <!-- Quick Access Buttons -->
       <div class="quick-row-wrap" aria-label="Accesos rápidos">
-        <span class="quick-label">Rápido:</span>
+        <span class="quick-label" data-i18n="quickLabel">Rápido:</span>
         <div class="quick-row">
           <button type="button" id="btn-quick-15m" class="quick-btn" data-quick="15">+15m</button>
           <button type="button" id="btn-quick-30m" class="quick-btn" data-quick="30">+30m</button>
@@ -133,26 +134,26 @@
 
       <!-- Keypad -->
       <div class="keypad" role="group" aria-label="Teclado numérico">
-        <button type="button" id="key-ac" class="key key-ac" data-action="ac" title="Borrar todo (Esc)">AC</button>
-        <button type="button" id="key-c" class="key key-fn" data-action="c" title="Limpiar entrada actual">C</button>
-        <button type="button" id="key-back" class="key key-fn" data-action="backspace" aria-label="Borrar último dígito" title="Borrar último dígito (Backspace)">
+        <button type="button" id="key-ac" class="key key-ac" data-action="ac" title="AC">AC</button>
+        <button type="button" id="key-c" class="key key-fn" data-action="c" title="C">C</button>
+        <button type="button" id="key-back" class="key key-fn" data-action="backspace" aria-label="Backspace">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2z"></path>
             <line x1="18" y1="9" x2="12" y2="15"></line>
             <line x1="12" y1="9" x2="18" y2="15"></line>
           </svg>
         </button>
-        <button type="button" id="key-sub" class="key key-sub" data-op="-1" aria-label="Restar bloque" title="Restar (−)">−</button>
+        <button type="button" id="key-sub" class="key key-sub" data-op="-1" aria-label="−">−</button>
 
         <button type="button" id="key-7" class="key" data-digit="7">7</button>
         <button type="button" id="key-8" class="key" data-digit="8">8</button>
         <button type="button" id="key-9" class="key" data-digit="9">9</button>
-        <button type="button" id="key-add" class="key key-add" data-op="1" aria-label="Sumar bloque" title="Sumar (+)">+</button>
+        <button type="button" id="key-add" class="key key-add" data-op="1" aria-label="+">+</button>
 
         <button type="button" id="key-4" class="key" data-digit="4">4</button>
         <button type="button" id="key-5" class="key" data-digit="5">5</button>
         <button type="button" id="key-6" class="key" data-digit="6">6</button>
-        <button type="button" id="key-undo" class="key key-fn" data-action="undo" aria-label="Deshacer" title="Deshacer (Ctrl+Z)" disabled>
+        <button type="button" id="key-undo" class="key key-fn" data-action="undo" aria-label="Undo" title="Ctrl+Z" disabled>
           <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M9 14 4 9l5-5"></path>
             <path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11"></path>
@@ -162,10 +163,10 @@
         <button type="button" id="key-1" class="key" data-digit="1">1</button>
         <button type="button" id="key-2" class="key" data-digit="2">2</button>
         <button type="button" id="key-3" class="key" data-digit="3">3</button>
-        <button type="button" id="key-eq" class="key key-eq" data-action="equals" aria-label="Registrar bloque" title="Registrar bloque (Enter)">=</button>
+        <button type="button" id="key-eq" class="key key-eq" data-action="equals" aria-label="=">=</button>
 
         <button type="button" id="key-0" class="key key-zero" data-digit="0">0</button>
-        <button type="button" id="key-extra" class="key key-extra" data-action="extra" aria-label="Doble cero o punto decimal">00</button>
+        <button type="button" id="key-extra" class="key key-extra" data-action="extra" aria-label="00">00</button>
       </div>
 
       <!-- Collapsible Start -> End Range Calculator -->
@@ -173,7 +174,7 @@
         <button type="button" id="btn-range-toggle" class="range-toggle" aria-expanded="false" aria-controls="range-body">
           <span class="range-toggle-left">
             <span aria-hidden="true">→</span>
-            <span>Calcular bloque por hora inicio → fin</span>
+            <span data-i18n="rangeToggle">Calcular bloque por hora inicio → fin</span>
           </span>
           <svg class="range-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <polyline points="6 9 12 15 18 9"></polyline>
@@ -183,23 +184,23 @@
         <div id="range-body" class="range-body">
           <div class="range-inputs">
             <div class="range-field">
-              <label for="input-range-start">Inicio</label>
+              <label for="input-range-start" data-i18n="rangeStart">Inicio</label>
               <input type="time" id="input-range-start" value="09:00" />
             </div>
             <div class="range-field">
-              <label for="input-range-end">Fin</label>
+              <label for="input-range-end" data-i18n="rangeEnd">Fin</label>
               <input type="time" id="input-range-end" value="17:00" />
             </div>
           </div>
 
           <div class="range-preview-row">
-            <span>Duración calculada:</span>
+            <span data-i18n="rangeDuration">Duración calculada:</span>
             <strong id="range-preview-value">08:00 · 8.00 h</strong>
           </div>
 
           <div class="range-actions">
-            <button type="button" id="btn-range-add" class="range-btn add">+ Sumar bloque</button>
-            <button type="button" id="btn-range-sub" class="range-btn sub">− Restar bloque</button>
+            <button type="button" id="btn-range-add" class="range-btn add" data-i18n="rangeAddBtn">+ Sumar bloque</button>
+            <button type="button" id="btn-range-sub" class="range-btn sub" data-i18n="rangeSubBtn">− Restar bloque</button>
           </div>
         </div>
       </div>
@@ -212,20 +213,20 @@
     <aside id="log-panel" class="log-panel" aria-label="Bloques registrados">
       <div class="log-header">
         <div class="log-title-wrap">
-          <h2 class="log-title">Bloques registrados</h2>
+          <h2 class="log-title" data-i18n="blocksTitle">Bloques registrados</h2>
           <span id="log-count" class="log-count-pill">0</span>
         </div>
         <div class="log-header-actions">
-          <button type="button" id="btn-copy-log" class="outline-btn" title="Copiar resumen">
+          <button type="button" id="btn-copy-log" class="outline-btn" data-i18n="copyBtn">
             Copiar
           </button>
-          <button type="button" id="btn-export-csv" class="outline-btn" title="Descargar en formato CSV">
+          <button type="button" id="btn-export-csv" class="outline-btn" data-i18n="csvBtn">
             CSV
           </button>
-          <button type="button" id="btn-clear-log" class="outline-btn danger" title="Limpiar bloques">
+          <button type="button" id="btn-clear-log" class="outline-btn danger" data-i18n="clearBtn">
             Limpiar
           </button>
-          <button type="button" id="btn-close-log" class="outline-btn log-close-btn" aria-label="Cerrar panel">
+          <button type="button" id="btn-close-log" class="outline-btn log-close-btn" aria-label="Close">
             ✕
           </button>
         </div>
@@ -234,17 +235,17 @@
       <!-- 3 Summary Cards -->
       <div class="summary-grid" aria-label="Resumen de horas">
         <div class="summary-card">
-          <span class="summary-label">Sumado (+)</span>
+          <span class="summary-label" data-i18n="sumadoLabel">Sumado (+)</span>
           <span id="sumado-hhmm" class="summary-time sumado">00:00</span>
           <span id="sumado-dec" class="summary-dec">0.00 h</span>
         </div>
         <div class="summary-card">
-          <span class="summary-label">Restado (−)</span>
+          <span class="summary-label" data-i18n="restadoLabel">Restado (−)</span>
           <span id="restado-hhmm" class="summary-time restado">00:00</span>
           <span id="restado-dec" class="summary-dec">0.00 h</span>
         </div>
         <div class="summary-card">
-          <span class="summary-label">Balance neto</span>
+          <span class="summary-label" data-i18n="balanceLabel">Balance neto</span>
           <span id="balance-hhmm" class="summary-time balance">00:00</span>
           <span id="balance-dec" class="summary-dec">0.00 h</span>
         </div>
@@ -260,8 +261,8 @@
             <line x1="16" y1="17" x2="8" y2="17"></line>
           </svg>
         </div>
-        <h3>Sin bloques todavía</h3>
-        <p>Escribe dígitos desde <code>00:00</code> (ej. <code>115</code> → <code>01:15</code>) y pulsa <strong>+</strong>, <strong>−</strong> o <strong>=</strong>, o usa los accesos rápidos.</p>
+        <h3 data-i18n="emptyTitle">Sin bloques todavía</h3>
+        <p id="empty-body">Escribe dígitos desde <code>00:00</code> (ej. <code>115</code> → <code>01:15</code>) y pulsa <strong>+</strong>, <strong>−</strong> o <strong>=</strong>, o usa los accesos rápidos.</p>
       </div>
 
       <!-- Blocks List -->
@@ -270,22 +271,22 @@
       <!-- Panel Footer -->
       <div class="log-footer">
         <div class="log-footer-total">
-          <span class="lbl">TOTAL</span>
+          <span class="lbl" data-i18n="footerTotal">TOTAL</span>
           <span id="footer-total-hhmm" class="val">00:00</span>
           <span id="footer-total-dec" class="dec-pill">0.00 h</span>
         </div>
-        <span class="log-footer-tip">Haz clic en + / − de un bloque para invertirlo</span>
+        <span class="log-footer-tip" data-i18n="footerTip">Haz clic en + / − de un bloque para invertirlo</span>
       </div>
     </aside>
   </main>
 
   <footer class="app-footer">
     <div class="kbd-bar" aria-hidden="true">
-      <span><kbd>0-9</kbd> Escribir</span>
-      <span><kbd>+</kbd><kbd>-</kbd> Sumar / Restar</span>
-      <span><kbd>Enter</kbd> Igual</span>
-      <span><kbd>M</kbd> Normal / Decimal</span>
-      <span><kbd>Ctrl+Z</kbd> Deshacer</span>
+      <span><kbd>0-9</kbd> <span data-i18n="kbdWrite">Escribir</span></span>
+      <span><kbd>+</kbd><kbd>-</kbd> <span data-i18n="kbdAddSub">Sumar / Restar</span></span>
+      <span><kbd>Enter</kbd> <span data-i18n="kbdEquals">Igual</span></span>
+      <span><kbd>M</kbd> <span data-i18n="kbdMode">Normal / Decimal</span></span>
+      <span><kbd>Ctrl+Z</kbd> <span data-i18n="kbdUndo">Deshacer</span></span>
     </div>
     <div>
       © 2026 <a href="https://github.com/giodurane/Calc" target="_blank" rel="noopener noreferrer">Giovanny Durán</a> ·
