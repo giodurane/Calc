@@ -1210,6 +1210,65 @@ input:focus-visible {
   margin-right: 3px;
 }
 
+/* PWA Update Banner */
+.update-banner {
+  position: fixed;
+  bottom: calc(22px + env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%) translateY(20px);
+  background: var(--bg-card);
+  color: var(--text-primary);
+  border: 1px solid var(--border-strong);
+  padding: 8px 10px 8px 16px;
+  border-radius: var(--radius-pill);
+  font-size: 0.82rem;
+  font-weight: 600;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.2);
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--transition-med), transform var(--transition-med);
+  z-index: 110;
+  white-space: nowrap;
+}
+
+.update-banner.is-visible {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateX(-50%) translateY(0);
+}
+
+.update-action-btn {
+  padding: 5px 12px;
+  border-radius: var(--radius-pill);
+  background: var(--blue);
+  color: #ffffff;
+  font-size: 0.78rem;
+  font-weight: 600;
+  transition: background-color var(--transition-fast);
+}
+
+.update-action-btn:hover {
+  background: var(--blue-hover);
+}
+
+.update-dismiss-btn {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  color: var(--text-muted);
+  display: grid;
+  place-items: center;
+  font-size: 0.75rem;
+}
+
+.update-dismiss-btn:hover {
+  background: var(--bg-chip-hover);
+  color: var(--text-primary);
+}
+
 /* Toast */
 .toast {
   position: fixed;

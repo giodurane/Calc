@@ -82,6 +82,8 @@ export const TRANSLATIONS = {
     csvSumado: 'SUMADO (+)',
     csvRestado: 'RESTADO (-)',
     csvBalance: 'BALANCE NETO',
+    updateAvailable: 'Nueva versión disponible',
+    updateAction: 'Actualizar',
     locale: 'es-ES',
   },
   en: {
@@ -147,6 +149,8 @@ export const TRANSLATIONS = {
     csvSumado: 'ADDED (+)',
     csvRestado: 'SUBTRACTED (-)',
     csvBalance: 'NET BALANCE',
+    updateAvailable: 'New version available',
+    updateAction: 'Update',
     locale: 'en-US',
   },
 };

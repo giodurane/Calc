@@ -683,9 +683,65 @@ applyLanguage(currentLang, false);
 renderAll();
 bindEvents();
 
-// Register Service Worker for offline PWA installation
+// Register Service Worker & detect available PWA updates
 if ('serviceWorker' in navigator) {
+  const updateBanner = $('update-banner');
+  const btnApplyUpdate = $('btn-apply-update');
+  const btnDismissUpdate = $('btn-dismiss-update');
+  let waitingWorker = null;
+  let reloading = false;
+
+  const showUpdateBanner = (worker) => {
+    waitingWorker = worker;
+    if (updateBanner) updateBanner.classList.add('is-visible');
+  };
+
+  if (btnApplyUpdate) {
+    btnApplyUpdate.addEventListener('click', () => {
+      if (waitingWorker) {
+        waitingWorker.postMessage({ type: 'SKIP_WAITING' });
+      }
+      if (updateBanner) updateBanner.classList.remove('is-visible');
+    });
+  }
+
+  if (btnDismissUpdate) {
+    btnDismissUpdate.addEventListener('click', () => {
+      if (updateBanner) updateBanner.classList.remove('is-visible');
+    });
+  }
+
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (reloading) return;
+    reloading = true;
+    window.location.reload();
+  });
+
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js').catch(() => {});
+    navigator.serviceWorker
+      .register('./sw.js')
+      .then((reg) => {
+        if (reg.waiting && navigator.serviceWorker.controller) {
+          showUpdateBanner(reg.waiting);
+        }
+
+        reg.addEventListener('updatefound', () => {
+          const newWorker = reg.installing;
+          if (!newWorker) return;
+          newWorker.addEventListener('statechange', () => {
+            if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
+              showUpdateBanner(newWorker);
+            }
+          });
+        });
+
+        // Re-check for updates when the installed PWA returns to foreground
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'visible') {
+            reg.update().catch(() => {});
+          }
+        });
+      })
+      .catch(() => {});
   });
 }
