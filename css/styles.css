@@ -186,20 +186,27 @@ input:focus-visible {
    ========================================================= */
 .app-header {
   width: 100%;
-  max-width: 1020px;
-  margin: 0 auto;
-  padding: 18px 20px 10px;
-  display: flex;
+  max-width: 1120px;
+  margin-inline: auto;
+  padding-block: calc(14px + env(safe-area-inset-top)) 10px;
+  padding-inline: max(20px, env(safe-area-inset-left)) max(20px, env(safe-area-inset-right));
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-areas: "brand mode actions";
   align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-  flex-wrap: wrap;
+  gap: 10px 12px;
 }
 
 .brand {
+  grid-area: brand;
   display: flex;
   align-items: center;
   gap: 12px;
+  min-inline-size: 0;
+}
+
+.brand > div {
+  min-inline-size: 0;
 }
 
 .brand-mark {
@@ -219,22 +226,31 @@ input:focus-visible {
   font-weight: 700;
   letter-spacing: -0.02em;
   line-height: 1.15;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .brand-subtitle {
   font-size: 0.76rem;
   color: var(--text-secondary);
   font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.header-controls {
+.header-actions {
+  grid-area: actions;
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
+  flex-shrink: 0;
 }
 
 /* Segmented Mode Pill in Header */
 .mode-pill {
+  grid-area: mode;
   display: inline-flex;
   align-items: center;
   padding: 4px;
@@ -254,7 +270,9 @@ input:focus-visible {
   color: var(--text-secondary);
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
+  white-space: nowrap;
   transition: background-color var(--transition-fast), color var(--transition-fast);
 }
 
@@ -297,6 +315,8 @@ input:focus-visible {
   gap: 6px;
   font-size: 0.84rem;
   font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
   transition: background-color var(--transition-fast), transform var(--transition-fast), border-color var(--transition-fast);
 }
 
@@ -347,11 +367,12 @@ input:focus-visible {
    ========================================================= */
 .workspace {
   width: 100%;
-  max-width: 1020px;
+  max-width: 1120px;
   margin: 0 auto auto;
-  padding: 10px 20px 20px;
+  padding-block: 10px 20px;
+  padding-inline: max(20px, env(safe-area-inset-left)) max(20px, env(safe-area-inset-right));
   display: grid;
-  grid-template-columns: minmax(340px, 430px) minmax(360px, 1fr);
+  grid-template-columns: minmax(350px, 460px) minmax(360px, 1fr);
   gap: 22px;
   align-items: start;
 }
@@ -360,6 +381,7 @@ input:focus-visible {
    Calculator Card
    ========================================================= */
 .calc-card {
+  container: calc-card / inline-size;
   background: var(--bg-card);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-card);
@@ -368,6 +390,7 @@ input:focus-visible {
   display: flex;
   flex-direction: column;
   gap: 14px;
+  min-inline-size: 0;
 }
 
 /* High-Contrast LCD Display */
@@ -388,6 +411,7 @@ input:focus-visible {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  min-inline-size: 0;
 }
 
 .screen-mode-badge {
@@ -399,10 +423,11 @@ input:focus-visible {
   background: rgba(56, 189, 248, 0.14);
   color: #7dd3fc;
   font-family: var(--font-mono);
-  font-size: 0.68rem;
+  font-size: 0.66rem;
   font-weight: 600;
-  letter-spacing: 0.03em;
+  letter-spacing: 0.02em;
   text-transform: uppercase;
+  white-space: nowrap;
 }
 
 .screen-dot {
@@ -410,12 +435,16 @@ input:focus-visible {
   height: 6px;
   border-radius: 50%;
   background: #38bdf8;
+  flex-shrink: 0;
 }
 
 .screen-status {
-  font-size: 0.78rem;
+  font-size: 0.76rem;
   font-weight: 500;
   color: var(--screen-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .screen-status.is-sub {
@@ -432,7 +461,7 @@ input:focus-visible {
 
 .display-primary {
   font-family: var(--font-mono);
-  font-size: clamp(2.4rem, 5vw, 3.1rem);
+  font-size: clamp(2.1rem, 1rem + 5vw, 3.25rem);
   font-weight: 700;
   letter-spacing: -0.02em;
   line-height: 1.05;
@@ -440,6 +469,12 @@ input:focus-visible {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+@supports (font-size: 1cqi) {
+  .display-primary {
+    font-size: clamp(2.1rem, 1rem + 8.5cqi, 3.35rem);
+  }
 }
 
 .display-unit {
@@ -947,6 +982,8 @@ input:focus-visible {
 .log-list {
   flex: 1;
   overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -1301,17 +1338,106 @@ input:focus-visible {
    Responsive Breakpoints (iPad Portrait & Mobile)
    ========================================================= */
 @media (max-width: 880px) {
-  .workspace {
-    grid-template-columns: 1fr;
-    max-width: 500px;
-    padding: 8px 16px 20px;
+  .app-header {
+    max-width: 560px;
+    padding-block: calc(10px + env(safe-area-inset-top)) 6px;
+    padding-inline: max(12px, env(safe-area-inset-left)) max(12px, env(safe-area-inset-right));
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "brand actions"
+      "mode  mode";
+    gap: 8px 10px;
   }
 
-  .app-header,
+  .brand-mark {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+  }
+
+  .brand-title {
+    font-size: 0.98rem;
+  }
+
+  .brand-subtitle {
+    display: none;
+  }
+
+  .mode-pill {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .mode-btn {
+    width: 100%;
+    height: 36px;
+    padding: 0 10px;
+  }
+
+  .icon-btn {
+    height: 36px;
+    min-width: 36px;
+    padding: 0 9px;
+    border-radius: 10px;
+    font-size: 0.8rem;
+  }
+
+  .lang-btn {
+    min-width: 38px;
+    padding: 0 8px;
+  }
+
+  .workspace {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    max-width: 560px;
+    margin: 0 auto;
+    padding-block: 4px 6px;
+    padding-inline: max(10px, env(safe-area-inset-left)) max(10px, env(safe-area-inset-right));
+  }
+
+  .calc-card {
+    flex: 1 1 auto;
+    width: 100%;
+    padding: 14px;
+    gap: 11px;
+    border-radius: 20px;
+  }
+
+  .display-screen {
+    padding: 14px 16px 12px;
+    gap: 8px;
+  }
+
+  .quick-btn {
+    height: 38px;
+  }
+
+  .keypad {
+    flex: 1 1 auto;
+    grid-template-rows: repeat(5, minmax(54px, 1fr));
+    gap: 9px;
+  }
+
+  .key {
+    font-size: clamp(1.15rem, 0.95rem + 1.5vw, 1.4rem);
+  }
+
+  @supports (font-size: 1cqi) {
+    .key {
+      font-size: clamp(1.15rem, 0.9rem + 1.8cqi, 1.4rem);
+    }
+  }
+
   .app-footer {
-    max-width: 500px;
-    padding-left: 16px;
-    padding-right: 16px;
+    max-width: 560px;
+    padding-block: 4px calc(10px + env(safe-area-inset-bottom));
+    padding-inline: max(12px, env(safe-area-inset-left)) max(12px, env(safe-area-inset-right));
+    justify-content: center;
+    text-align: center;
+    font-size: 0.72rem;
   }
 
   .log-toggle-btn,
@@ -1346,10 +1472,10 @@ input:focus-visible {
     right: 0;
     bottom: 0;
     z-index: 50;
-    max-height: 82dvh;
+    max-height: 84dvh;
     min-height: 60dvh;
     border-radius: 24px 24px 0 0;
-    padding-bottom: calc(20px + env(safe-area-inset-bottom));
+    padding-bottom: calc(18px + env(safe-area-inset-bottom));
     transform: translateY(105%);
     transition: transform 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
   }
@@ -1359,25 +1485,38 @@ input:focus-visible {
   }
 }
 
-@media (max-width: 460px) {
-  .header-controls {
-    width: 100%;
-    justify-content: space-between;
+@media (max-width: 420px) {
+  .brand {
+    gap: 8px;
   }
 
-  .mode-btn {
-    padding: 0 10px;
+  .brand-mark {
+    width: 32px;
+    height: 32px;
+  }
+
+  .brand-title {
+    font-size: 0.88rem;
+  }
+
+  .header-actions {
+    gap: 5px;
+  }
+
+  .icon-btn {
+    height: 34px;
+    min-width: 34px;
+    padding: 0 7px;
     font-size: 0.76rem;
   }
 
-  .calc-card {
-    padding: 14px;
-    gap: 12px;
+  .screen-mode-badge {
+    font-size: 0.6rem;
+    padding: 3px 8px;
   }
 
-  .keypad {
-    grid-template-rows: repeat(5, 52px);
-    gap: 8px;
+  .screen-status {
+    font-size: 0.72rem;
   }
 
   .summary-grid {

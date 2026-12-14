@@ -16,7 +16,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-const CACHE_NAME = 'calc-pwa-v8';
+const CACHE_NAME = 'calc-pwa-v9';
 
 const APP_ASSETS = [
   './',
