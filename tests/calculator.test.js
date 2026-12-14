@@ -9,6 +9,9 @@ import assert from 'node:assert/strict';
 import {
   TimeCalculator,
   MODES,
+  DEFAULT_QUICK_PRESETS,
+  formatQuickPresetLabel,
+  normalizeQuickPresets,
   calculateRangeMinutes,
   buildCsvFromBlocks,
 } from '../js/calculator.js';
@@ -170,4 +173,59 @@ test('i18n resolves ES/EN from saved preference or browser locale and translates
   });
   assert.match(csvEn, /Logged at,Operation/);
   assert.match(csvEn, /NET BALANCE,01:00,1\.00,60/);
+});
+
+test('quick presets format labels cleanly and normalize invalid entries', () => {
+  assert.deepEqual(DEFAULT_QUICK_PRESETS, [15, 30, 60, 120]);
+  assert.equal(formatQuickPresetLabel(15), '+15m');
+  assert.equal(formatQuickPresetLabel(45), '+45m');
+  assert.equal(formatQuickPresetLabel(60), '+1h');
+  assert.equal(formatQuickPresetLabel(450), '+7h30m');
+  assert.deepEqual(normalizeQuickPresets([45, 90, 450, 0]), [45, 90, 450, 120]);
+  assert.deepEqual(normalizeQuickPresets(null), [15, 30, 60, 120]);
+});
+
+test('duplicateBlock clones a block and is undoable', () => {
+  const calc = new TimeCalculator();
+  const orig = calc.addRangeBlock('09:00', '10:30', 1, '10:30'); // 01:30
+  calc.setBlockMultiplier(orig.id, 2); // 03:00
+  assert.equal(calc.getDisplayState().totals.balanceSexagesimal, '03:00');
+
+  const clone = calc.duplicateBlock(orig.id, '10:31');
+  assert.ok(clone && clone.id !== orig.id);
+  assert.equal(clone.minutes, 90);
+  assert.equal(clone.multiplier, 2);
+  assert.equal(clone.label, '09:00 → 10:30');
+  assert.equal(calc.blocks.length, 2);
+  assert.equal(calc.getDisplayState().totals.balanceSexagesimal, '06:00');
+
+  assert.equal(calc.undo(), true);
+  assert.equal(calc.blocks.length, 1);
+  assert.equal(calc.getDisplayState().totals.balanceSexagesimal, '03:00');
+});
+
+test('setBlockMultiplier updates totals, clamps 1..99, supports undo and CSV breakdown', () => {
+  const calc = new TimeCalculator();
+  calc.inputDigit('1');
+  calc.inputDigit('3');
+  calc.inputDigit('0'); // 01:30
+  const blk = calc.commitCurrent('11:00');
+
+  assert.equal(calc.setBlockMultiplier(blk.id, 5), true);
+  assert.equal(calc.getDisplayState().totals.balanceSexagesimal, '07:30');
+  assert.equal(calc.getDisplayState().totals.balanceDecimal, '7.50 h');
+
+  // Clamps to 99 max and 1 min
+  calc.setBlockMultiplier(blk.id, 150);
+  assert.equal(calc.blocks[0].multiplier, 99);
+  calc.setBlockMultiplier(blk.id, 0);
+  assert.equal(calc.blocks[0].multiplier, 1);
+
+  // Undo back to 99 then 5
+  calc.undo();
+  calc.undo();
+  assert.equal(calc.blocks[0].multiplier, 5);
+
+  const csv = buildCsvFromBlocks(calc.blocks);
+  assert.match(csv, /07:30,7\.50,450,01:30 × 5/);
 });

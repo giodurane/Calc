@@ -19,8 +19,15 @@
 import {
   TimeCalculator,
   MODES,
+  DEFAULT_QUICK_PRESETS,
+  MIN_BLOCK_MULTIPLIER,
+  MAX_BLOCK_MULTIPLIER,
   formatMinutesToSexagesimal,
   formatMinutesToDecimal,
+  formatQuickPresetLabel,
+  normalizeQuickPresets,
+  getBlockMultiplier,
+  getBlockTotalMinutes,
   calculateRangeMinutes,
   buildCsvFromBlocks,
 } from './calculator.js';
@@ -30,10 +37,13 @@ const STORAGE_KEYS = {
   THEME: 'calc_theme',
   LANG: 'calc_lang',
   BLOCKS: 'calc_time_blocks_v2',
+  QUICK_PRESETS: 'calc_quick_presets_v1',
 };
 
 const calc = new TimeCalculator(loadBlocks());
+let quickPresets = loadQuickPresets();
 let currentLang = loadInitialLanguage();
+let editingMultiplierId = null;
 let toastTimer = null;
 
 const $ = (id) => document.getElementById(id);
@@ -60,12 +70,22 @@ const els = {
   btnCloseLog: $('btn-close-log'),
   mobileLogBadge: $('mobile-log-badge'),
 
-  // Keypad
+  // Keypad & Quick presets
   keyExtra: $('key-extra'),
   keyUndo: $('key-undo'),
   keyAdd: $('key-add'),
   keySub: $('key-sub'),
+  btnEditQuick: $('btn-edit-quick'),
   quickButtons: document.querySelectorAll('[data-quick]'),
+
+  // Quick presets dialog
+  quickDialog: $('quick-dialog'),
+  quickDialogForm: $('quick-dialog-form'),
+  quickDialogRows: $('quick-dialog-rows'),
+  quickDialogError: $('quick-dialog-error'),
+  btnCloseQuickDialog: $('btn-close-quick-dialog'),
+  btnCancelQuick: $('btn-cancel-quick'),
+  btnResetQuick: $('btn-reset-quick'),
 
   // Range accordion
   rangeAccordion: $('range-accordion'),
@@ -129,6 +149,11 @@ function applyLanguage(lang, persist = true) {
     els.btnLangToggle.setAttribute('aria-label', t(lang, 'langSwitchTitle'));
   }
 
+  if (els.btnEditQuick) {
+    els.btnEditQuick.title = t(lang, 'editQuickTitle');
+    els.btnEditQuick.setAttribute('aria-label', t(lang, 'editQuickTitle'));
+  }
+
   applyTheme(getCurrentTheme(), false);
 
   if (persist) {
@@ -136,6 +161,57 @@ function applyLanguage(lang, persist = true) {
       localStorage.setItem(STORAGE_KEYS.LANG, lang);
     } catch (_) {}
   }
+}
+
+function loadQuickPresets() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.QUICK_PRESETS);
+    if (!raw) return [...DEFAULT_QUICK_PRESETS];
+    return normalizeQuickPresets(JSON.parse(raw));
+  } catch (_) {
+    return [...DEFAULT_QUICK_PRESETS];
+  }
+}
+
+function saveQuickPresets() {
+  try {
+    localStorage.setItem(STORAGE_KEYS.QUICK_PRESETS, JSON.stringify(quickPresets));
+  } catch (_) {}
+}
+
+function renderQuickButtons() {
+  els.quickButtons.forEach((btn, idx) => {
+    const mins = quickPresets[idx] ?? DEFAULT_QUICK_PRESETS[idx];
+    btn.dataset.quick = String(mins);
+    btn.textContent = formatQuickPresetLabel(mins);
+  });
+}
+
+function openQuickDialog() {
+  if (!els.quickDialog) return;
+  els.quickDialogError.textContent = '';
+  els.quickDialogRows.innerHTML = '';
+
+  quickPresets.forEach((mins, idx) => {
+    const h = Math.floor(mins / 60);
+    const m = mins % 60;
+    const row = document.createElement('div');
+    row.className = 'quick-dialog-row';
+    row.innerHTML = `
+      <span class="quick-slot-label">${t(currentLang, 'quickSlot')} ${idx + 1}</span>
+      <label class="quick-num-field">
+        <input type="number" min="0" max="24" step="1" value="${h}" data-slot-h="${idx}" ${idx === 0 ? 'autofocus' : ''} aria-label="${t(currentLang, 'quickSlot')} ${idx + 1} ${t(currentLang, 'hoursLabel')}" />
+        <span>h</span>
+      </label>
+      <label class="quick-num-field">
+        <input type="number" min="0" max="59" step="1" value="${m}" data-slot-m="${idx}" aria-label="${t(currentLang, 'quickSlot')} ${idx + 1} ${t(currentLang, 'minutesLabel')}" />
+        <span>m</span>
+      </label>
+    `;
+    els.quickDialogRows.appendChild(row);
+  });
+
+  els.quickDialog.showModal();
 }
 
 function loadBlocks() {
@@ -318,8 +394,10 @@ function renderAll() {
     const values = document.createElement('div');
     values.className = 'block-values';
 
-    const sexStr = formatMinutesToSexagesimal(block.minutes);
-    const decStr = `${formatMinutesToDecimal(block.minutes, true)} h`;
+    const mult = getBlockMultiplier(block);
+    const totalMins = getBlockTotalMinutes(block);
+    const sexStr = formatMinutesToSexagesimal(totalMins);
+    const decStr = `${formatMinutesToDecimal(totalMins, true)} h`;
 
     const primaryVal = document.createElement('span');
     primaryVal.className = 'block-hhmm';
@@ -332,10 +410,16 @@ function renderAll() {
     values.append(primaryVal, secondaryVal);
     info.appendChild(values);
 
-    if (block.label) {
+    const unitStr = isSex
+      ? formatMinutesToSexagesimal(block.minutes)
+      : `${formatMinutesToDecimal(block.minutes, true)} h`;
+    const multMeta = mult > 1 ? `${unitStr} × ${mult}` : '';
+    const metaText = [block.label || '', multMeta].filter(Boolean).join(' · ');
+
+    if (metaText) {
       const meta = document.createElement('span');
       meta.className = 'block-meta';
-      meta.textContent = block.label;
+      meta.textContent = metaText;
       info.appendChild(meta);
     }
 
@@ -344,12 +428,93 @@ function renderAll() {
     const right = document.createElement('div');
     right.className = 'block-right';
 
-    if (block.timestamp) {
+    if (block.timestamp && editingMultiplierId !== block.id) {
       const ts = document.createElement('span');
       ts.className = 'block-timestamp';
       ts.textContent = block.timestamp;
       right.appendChild(ts);
     }
+
+    // Interactive multiplier pill or inline stepper
+    if (editingMultiplierId === block.id) {
+      const stepper = document.createElement('div');
+      stepper.className = 'block-mult-stepper';
+      stepper.addEventListener('click', (e) => e.stopPropagation());
+
+      const decBtn = document.createElement('button');
+      decBtn.type = 'button';
+      decBtn.className = 'mult-step-btn';
+      decBtn.textContent = '−';
+      decBtn.disabled = mult <= MIN_BLOCK_MULTIPLIER;
+      decBtn.addEventListener('click', () => {
+        calc.setBlockMultiplier(block.id, mult - 1);
+        renderAll();
+      });
+
+      const numInput = document.createElement('input');
+      numInput.type = 'number';
+      numInput.className = 'mult-step-input';
+      numInput.min = String(MIN_BLOCK_MULTIPLIER);
+      numInput.max = String(MAX_BLOCK_MULTIPLIER);
+      numInput.value = String(mult);
+      numInput.setAttribute('aria-label', t(currentLang, 'multiplierTitle'));
+      numInput.addEventListener('change', () => {
+        calc.setBlockMultiplier(block.id, Number(numInput.value));
+        renderAll();
+      });
+      numInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          calc.setBlockMultiplier(block.id, Number(numInput.value));
+          editingMultiplierId = null;
+          renderAll();
+        } else if (e.key === 'Escape') {
+          e.preventDefault();
+          editingMultiplierId = null;
+          renderAll();
+        }
+      });
+
+      const incBtn = document.createElement('button');
+      incBtn.type = 'button';
+      incBtn.className = 'mult-step-btn';
+      incBtn.textContent = '+';
+      incBtn.disabled = mult >= MAX_BLOCK_MULTIPLIER;
+      incBtn.addEventListener('click', () => {
+        calc.setBlockMultiplier(block.id, mult + 1);
+        renderAll();
+      });
+
+      stepper.append(decBtn, numInput, incBtn);
+      right.appendChild(stepper);
+    } else {
+      const multBtn = document.createElement('button');
+      multBtn.type = 'button';
+      multBtn.className = `block-mult-btn ${mult > 1 ? 'is-multiplied' : ''}`;
+      multBtn.textContent = `×${mult}`;
+      multBtn.title = t(currentLang, 'multiplierTitle');
+      multBtn.setAttribute('aria-label', t(currentLang, 'multiplierTitle'));
+      multBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        editingMultiplierId = block.id;
+        renderAll();
+      });
+      right.appendChild(multBtn);
+    }
+
+    // Duplicate button
+    const dupBtn = document.createElement('button');
+    dupBtn.type = 'button';
+    dupBtn.className = 'block-dup-btn';
+    dupBtn.setAttribute('aria-label', t(currentLang, 'duplicateBlockTitle'));
+    dupBtn.title = t(currentLang, 'duplicateBlockTitle');
+    dupBtn.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg>`;
+    dupBtn.addEventListener('click', () => {
+      editingMultiplierId = null;
+      calc.duplicateBlock(block.id, nowTime());
+      renderAll();
+      showToast(t(currentLang, 'toastDuplicated'));
+    });
 
     const delBtn = document.createElement('button');
     delBtn.type = 'button';
@@ -358,11 +523,12 @@ function renderAll() {
     delBtn.title = t(currentLang, 'deleteBlockTitle');
     delBtn.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>`;
     delBtn.addEventListener('click', () => {
+      if (editingMultiplierId === block.id) editingMultiplierId = null;
       calc.deleteBlock(block.id);
       renderAll();
     });
 
-    right.appendChild(delBtn);
+    right.append(dupBtn, delBtn);
     li.append(left, right);
     fragment.appendChild(li);
   }
@@ -396,8 +562,12 @@ function copySummary() {
   const totals = calc.getTotals();
   const lines = calc.blocks.map((b, i) => {
     const sign = b.sign >= 0 ? '+' : '-';
-    const note = b.label ? ` (${b.label})` : '';
-    return `${i + 1}. ${sign}${formatMinutesToSexagesimal(b.minutes)} (${formatMinutesToDecimal(b.minutes, true)} h)${note}`;
+    const mult = getBlockMultiplier(b);
+    const totalMins = getBlockTotalMinutes(b);
+    const multPart = mult > 1 ? `${formatMinutesToSexagesimal(b.minutes)} × ${mult}` : '';
+    const extra = [b.label || '', multPart].filter(Boolean).join(' · ');
+    const note = extra ? ` (${extra})` : '';
+    return `${i + 1}. ${sign}${formatMinutesToSexagesimal(totalMins)} (${formatMinutesToDecimal(totalMins, true)} h)${note}`;
   });
   lines.push('---');
   lines.push(`${t(currentLang, 'sumadoLabel')}: ${totals.sumadoSexagesimal} (${totals.sumadoDecimal})`);
@@ -582,8 +752,77 @@ function bindEvents() {
   els.btnCloseLog.addEventListener('click', closeDrawer);
   els.drawerBackdrop.addEventListener('click', closeDrawer);
 
+  // Quick Presets Edit Dialog
+  if (els.btnEditQuick && els.quickDialog) {
+    els.btnEditQuick.addEventListener('click', openQuickDialog);
+
+    const closeQuickDialog = () => {
+      els.quickDialog.close();
+      els.quickDialog.returnValue = '';
+    };
+
+    els.btnCloseQuickDialog.addEventListener('click', closeQuickDialog);
+    els.btnCancelQuick.addEventListener('click', closeQuickDialog);
+
+    els.btnResetQuick.addEventListener('click', () => {
+      quickPresets = [...DEFAULT_QUICK_PRESETS];
+      saveQuickPresets();
+      renderQuickButtons();
+      closeQuickDialog();
+      showToast(t(currentLang, 'toastQuickReset'));
+    });
+
+    els.quickDialogForm.addEventListener('submit', (event) => {
+      event.preventDefault();
+      const next = [];
+      for (let i = 0; i < DEFAULT_QUICK_PRESETS.length; i += 1) {
+        const hInput = els.quickDialogRows.querySelector(`[data-slot-h="${i}"]`);
+        const mInput = els.quickDialogRows.querySelector(`[data-slot-m="${i}"]`);
+        const h = parseInt(hInput?.value || '0', 10);
+        const m = parseInt(mInput?.value || '0', 10);
+        const total = (Number.isFinite(h) ? h : 0) * 60 + (Number.isFinite(m) ? m : 0);
+        if (!Number.isFinite(total) || total < 1 || total > 1440 || h < 0 || m < 0) {
+          els.quickDialogError.textContent = t(currentLang, 'toastQuickInvalid');
+          return;
+        }
+        next.push(total);
+      }
+      quickPresets = normalizeQuickPresets(next);
+      saveQuickPresets();
+      renderQuickButtons();
+      closeQuickDialog();
+      showToast(t(currentLang, 'toastQuickSaved'));
+    });
+
+    // Fallback light-dismiss for browsers without native closedby (e.g. Safari)
+    if (!('closedBy' in HTMLDialogElement.prototype)) {
+      const outside = (e, dialog) => {
+        const r = dialog.getBoundingClientRect();
+        return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+      };
+      let pressedOutside = false;
+      els.quickDialog.addEventListener('pointerdown', (e) => {
+        pressedOutside = outside(e, els.quickDialog);
+      });
+      els.quickDialog.addEventListener('pointerup', (e) => {
+        if (pressedOutside && outside(e, els.quickDialog)) {
+          closeQuickDialog();
+        }
+      });
+    }
+  }
+
+  // Close inline multiplier stepper when clicking outside
+  document.addEventListener('click', () => {
+    if (editingMultiplierId !== null) {
+      editingMultiplierId = null;
+      renderAll();
+    }
+  });
+
   // Keyboard Shortcuts
   document.addEventListener('keydown', (event) => {
+    if (els.quickDialog?.open) return;
     const tag = document.activeElement?.tagName;
     if (tag === 'INPUT' || tag === 'TEXTAREA') return;
 
@@ -680,6 +919,7 @@ function bindEvents() {
 
 // Init
 applyLanguage(currentLang, false);
+renderQuickButtons();
 renderAll();
 bindEvents();
 

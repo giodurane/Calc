@@ -123,12 +123,20 @@
 
       <!-- Quick Access Buttons -->
       <div class="quick-row-wrap" aria-label="Accesos rápidos">
-        <span class="quick-label" data-i18n="quickLabel">Rápido:</span>
+        <div class="quick-label-group">
+          <span class="quick-label" data-i18n="quickLabel">Rápido:</span>
+          <button type="button" id="btn-edit-quick" class="quick-edit-btn" aria-label="Personalizar accesos rápidos" title="Personalizar accesos rápidos">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 20h9"></path>
+              <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+            </svg>
+          </button>
+        </div>
         <div class="quick-row">
-          <button type="button" id="btn-quick-15m" class="quick-btn" data-quick="15">+15m</button>
-          <button type="button" id="btn-quick-30m" class="quick-btn" data-quick="30">+30m</button>
-          <button type="button" id="btn-quick-1h" class="quick-btn" data-quick="60">+1h</button>
-          <button type="button" id="btn-quick-2h" class="quick-btn" data-quick="120">+2h</button>
+          <button type="button" id="btn-quick-0" class="quick-btn" data-quick="15">+15m</button>
+          <button type="button" id="btn-quick-1" class="quick-btn" data-quick="30">+30m</button>
+          <button type="button" id="btn-quick-2" class="quick-btn" data-quick="60">+1h</button>
+          <button type="button" id="btn-quick-3" class="quick-btn" data-quick="120">+2h</button>
         </div>
       </div>
 
@@ -293,6 +301,28 @@
       <a href="./LICENSE" target="_blank" rel="noopener noreferrer">GNU General Public License v3.0</a>
     </div>
   </footer>
+
+  <!-- Native Dialog: Customize Quick-Access Presets -->
+  <dialog id="quick-dialog" class="quick-dialog" closedby="any" aria-labelledby="quick-dialog-title">
+    <form id="quick-dialog-form" class="quick-dialog-card" method="dialog" novalidate>
+      <div class="quick-dialog-header">
+        <h2 id="quick-dialog-title" class="quick-dialog-title" data-i18n="quickDialogTitle">Personalizar accesos rápidos</h2>
+        <button type="button" id="btn-close-quick-dialog" class="quick-dialog-close" aria-label="Close">✕</button>
+      </div>
+      <p class="quick-dialog-desc" data-i18n="quickDialogDesc">Define las 4 duraciones de acceso rápido (entre 1 min y 24 h).</p>
+
+      <div id="quick-dialog-rows" class="quick-dialog-rows"></div>
+      <p id="quick-dialog-error" class="quick-dialog-error" role="alert"></p>
+
+      <div class="quick-dialog-footer">
+        <button type="button" id="btn-reset-quick" class="outline-btn" data-i18n="restoreDefaultsBtn">Restaurar</button>
+        <div class="quick-dialog-actions">
+          <button type="button" id="btn-cancel-quick" class="outline-btn" data-i18n="cancelBtn">Cancelar</button>
+          <button type="submit" id="btn-save-quick" class="primary-btn" data-i18n="saveBtn">Guardar</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
 
   <div id="update-banner" class="update-banner" role="status" aria-live="polite">
     <span data-i18n="updateAvailable">Nueva versión disponible</span>

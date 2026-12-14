@@ -130,9 +130,61 @@ export function calculateRangeMinutes(startTime, endTime) {
   return { minutes: 24 * 60 - startTotal + endTotal, overnight: true };
 }
 
+export const DEFAULT_QUICK_PRESETS = [15, 30, 60, 120];
+export const MIN_BLOCK_MULTIPLIER = 1;
+export const MAX_BLOCK_MULTIPLIER = 99;
+
+/**
+ * Formats a quick-access preset in minutes as a compact chip label.
+ * Examples: 15 -> "+15m", 60 -> "+1h", 450 -> "+7h30m"
+ * @param {number} minutes
+ * @returns {string}
+ */
+export function formatQuickPresetLabel(minutes) {
+  const safe = Math.max(1, Math.round(minutes));
+  if (safe < 60) return `+${safe}m`;
+  const h = Math.floor(safe / 60);
+  const m = safe % 60;
+  return m === 0 ? `+${h}h` : `+${h}h${m}m`;
+}
+
+/**
+ * Normalizes a 4-slot quick presets array (1..1440 min), falling back to defaults.
+ * @param {unknown} list
+ * @returns {number[]}
+ */
+export function normalizeQuickPresets(list) {
+  if (!Array.isArray(list)) return [...DEFAULT_QUICK_PRESETS];
+  return DEFAULT_QUICK_PRESETS.map((fallback, idx) => {
+    const val = Math.round(Number(list[idx]));
+    if (!Number.isFinite(val) || val < 1 || val > 1440) return fallback;
+    return val;
+  });
+}
+
+/**
+ * Returns the clamped integer multiplier for a block (defaults to 1).
+ * @param {{ multiplier?: number }} block
+ * @returns {number}
+ */
+export function getBlockMultiplier(block) {
+  const m = Math.round(Number(block?.multiplier ?? 1));
+  if (!Number.isFinite(m) || m < MIN_BLOCK_MULTIPLIER) return MIN_BLOCK_MULTIPLIER;
+  return Math.min(MAX_BLOCK_MULTIPLIER, m);
+}
+
+/**
+ * Returns the total effective minutes of a block (unit minutes * multiplier).
+ * @param {{ minutes: number, multiplier?: number }} block
+ * @returns {number}
+ */
+export function getBlockTotalMinutes(block) {
+  return Math.round(block.minutes * getBlockMultiplier(block) * 100) / 100;
+}
+
 /**
  * Formats a CSV export string (with UTF-8 BOM) for a list of blocks.
- * @param {Array<{sign: number, minutes: number, timestamp: string, label?: string}>} blocks
+ * @param {Array<{sign: number, minutes: number, multiplier?: number, timestamp: string, label?: string}>} blocks
  * @returns {string}
  */
 export function buildCsvFromBlocks(blocks, labels = {}) {
@@ -155,9 +207,14 @@ export function buildCsvFromBlocks(blocks, labels = {}) {
   const rows = [headers.join(',')];
 
   blocks.forEach((b, idx) => {
-    const signedMins = b.sign >= 0 ? b.minutes : -b.minutes;
-    if (b.sign >= 0) sumado += b.minutes;
-    else restado += b.minutes;
+    const mult = getBlockMultiplier(b);
+    const totalMins = getBlockTotalMinutes(b);
+    const signedMins = b.sign >= 0 ? totalMins : -totalMins;
+    if (b.sign >= 0) sumado += totalMins;
+    else restado += totalMins;
+
+    const multBreakdown = mult > 1 ? `${formatMinutesToSexagesimal(b.minutes)} × ${mult}` : '';
+    const note = [b.label || '', multBreakdown].filter(Boolean).join(' · ');
 
     rows.push(
       [
@@ -167,7 +224,7 @@ export function buildCsvFromBlocks(blocks, labels = {}) {
         escapeCsv(formatMinutesToSexagesimal(signedMins)),
         formatMinutesToDecimal(signedMins, true),
         Math.round(signedMins),
-        escapeCsv(b.label || ''),
+        escapeCsv(note),
       ].join(',')
     );
   });
@@ -357,6 +414,7 @@ export class TimeCalculator {
     const block = {
       id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
       minutes: cleanMins,
+      multiplier: 1,
       sign: sign >= 0 ? 1 : -1,
       label,
       timestamp,
@@ -458,6 +516,50 @@ export class TimeCalculator {
   }
 
   /**
+   * Duplicates an existing block (including its multiplier and label).
+   * @param {string} id
+   * @param {string} timestamp
+   * @returns {object|null}
+   */
+  duplicateBlock(id, timestamp = '') {
+    const orig = this.blocks.find((b) => b.id === id);
+    if (!orig) return null;
+    this._pushUndo();
+    const clone = {
+      ...orig,
+      id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      multiplier: getBlockMultiplier(orig),
+      timestamp: timestamp || orig.timestamp || '',
+    };
+    this.blocks.push(clone);
+    return clone;
+  }
+
+  /**
+   * Updates the multiplier (1..99) of an existing block.
+   * @param {string} id
+   * @param {number} nextMultiplier
+   * @returns {boolean}
+   */
+  setBlockMultiplier(id, nextMultiplier) {
+    const idx = this.blocks.findIndex((b) => b.id === id);
+    if (idx === -1) return false;
+    const clamped = Math.max(
+      MIN_BLOCK_MULTIPLIER,
+      Math.min(MAX_BLOCK_MULTIPLIER, Math.round(Number(nextMultiplier)))
+    );
+    if (!Number.isFinite(clamped)) return false;
+    const current = getBlockMultiplier(this.blocks[idx]);
+    if (current === clamped) return false;
+    this._pushUndo();
+    this.blocks[idx] = {
+      ...this.blocks[idx],
+      multiplier: clamped,
+    };
+    return true;
+  }
+
+  /**
    * Deletes a single block by ID.
    * @param {string} id
    */
@@ -476,8 +578,9 @@ export class TimeCalculator {
     let sumadoMinutes = 0;
     let restadoMinutes = 0;
     for (const b of this.blocks) {
-      if (b.sign >= 0) sumadoMinutes += b.minutes;
-      else restadoMinutes += b.minutes;
+      const effective = getBlockTotalMinutes(b);
+      if (b.sign >= 0) sumadoMinutes += effective;
+      else restadoMinutes += effective;
     }
     const balanceMinutes = sumadoMinutes - restadoMinutes;
     return {

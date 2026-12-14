@@ -16,10 +16,10 @@ Aplicación web progresiva (**PWA**) ligera, rápida, bilingüe (**ES / EN**) y 
 
 - **Entrada sexagesimal natural desde `00:00`**: desplazamiento de dígitos de derecha a izquierda sin necesidad de escribir `:` manualmente, con normalización automática de minutos `≥ 60`.
 - **Conversión simultánea**: alterna en cualquier momento entre **Normal (`HH:MM`)** y **Decimal (`0.00`)** conservando el valor en pantalla y visualizando su equivalencia al instante.
-- **Accesos rápidos**: botones dedicados `+15m`, `+30m`, `+1h` y `+2h` para registrar o acumular bloques frecuentes en un toque.
+- **Accesos rápidos personalizables**: botones `+15m`, `+30m`, `+1h` y `+2h` por defecto, editables con el botón `✎` (entre `1m` y `24h`) y guardados en `localStorage`.
 - **Libro de bloques registrados**:
   - Tarjetas de resumen en vivo: **Sumado (+)**, **Restado (−)** y **Balance neto** (en `HH:MM` y decimal).
-  - **Inversión instantánea**: haz clic sobre el signo `+` / `−` de cualquier bloque para invertirlo y recalcular el total al momento.
+  - **Inversión, duplicado y multiplicador (`×1`–`×99`)**: haz clic sobre `+` / `−` para invertir un bloque, `⧉` para duplicarlo en un toque o `×1` para multiplicarlo (con desglose `01:30 × 5` en el bloque, resumen copiado y CSV).
   - **Deshacer (`↶` / `Ctrl+Z`)**: historial de hasta 50 acciones para revertir altas, inversiones, borrados o limpiezas.
   - **Exportación**: copia del resumen al portapapeles y descarga en **CSV (UTF-8 con BOM)** compatible con Excel y LibreOffice Calc.
   - **Persistencia local**: los bloques y preferencias de tema se guardan automáticamente en `localStorage`.

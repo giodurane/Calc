@@ -528,6 +528,13 @@ input:focus-visible {
   gap: 8px;
 }
 
+.quick-label-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
 .quick-label {
   font-size: 0.68rem;
   font-weight: 700;
@@ -535,6 +542,21 @@ input:focus-visible {
   text-transform: uppercase;
   color: var(--text-muted);
   flex-shrink: 0;
+}
+
+.quick-edit-btn {
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  color: var(--text-muted);
+  display: grid;
+  place-items: center;
+  transition: background-color var(--transition-fast), color var(--transition-fast);
+}
+
+.quick-edit-btn:hover {
+  background: var(--bg-chip-hover);
+  color: var(--text-primary);
 }
 
 .quick-row {
@@ -1128,16 +1150,92 @@ input:focus-visible {
 .block-right {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
   flex-shrink: 0;
 }
 
 .block-timestamp {
   font-family: var(--font-mono);
-  font-size: 0.7rem;
+  font-size: 0.68rem;
   color: var(--text-muted);
+  margin-inline-end: 2px;
 }
 
+.block-mult-btn {
+  height: 26px;
+  min-width: 34px;
+  padding: 0 7px;
+  border-radius: 8px;
+  background: var(--bg-chip);
+  border: 1px solid var(--border-subtle);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast);
+}
+
+.block-mult-btn:hover {
+  background: var(--bg-chip-hover);
+  color: var(--text-primary);
+  border-color: var(--border-strong);
+}
+
+.block-mult-btn.is-multiplied {
+  background: var(--blue-soft);
+  color: var(--blue);
+  border-color: transparent;
+}
+
+.block-mult-stepper {
+  display: inline-flex;
+  align-items: center;
+  background: var(--bg-card);
+  border: 1px solid var(--blue);
+  border-radius: 9px;
+  padding: 1px;
+  gap: 1px;
+}
+
+.mult-step-btn {
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  font-family: var(--font-mono);
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  display: grid;
+  place-items: center;
+}
+
+.mult-step-btn:hover {
+  background: var(--bg-chip-hover);
+}
+
+.mult-step-input {
+  width: 32px;
+  height: 24px;
+  border: none;
+  background: transparent;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  -moz-appearance: textfield;
+}
+
+.mult-step-input::-webkit-inner-spin-button,
+.mult-step-input::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.block-dup-btn,
 .block-del-btn {
   width: 28px;
   height: 28px;
@@ -1148,9 +1246,161 @@ input:focus-visible {
   transition: background-color var(--transition-fast), color var(--transition-fast);
 }
 
+.block-dup-btn:hover {
+  background: var(--blue-soft);
+  color: var(--blue);
+}
+
 .block-del-btn:hover {
   background: var(--red-soft);
   color: var(--red);
+}
+
+/* Native Quick-Presets Dialog (Modern Web Guidance) */
+dialog.quick-dialog:modal {
+  overscroll-behavior: contain;
+  margin: auto;
+  padding: 0;
+  border: none;
+  background: transparent;
+  max-width: min(420px, calc(100dvw - 24px));
+  width: 100%;
+  color: var(--text-primary);
+}
+
+dialog.quick-dialog::backdrop {
+  background: rgba(15, 23, 42, 0.55);
+  backdrop-filter: blur(3px);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+.quick-dialog-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-strong);
+  border-radius: 20px;
+  box-shadow: var(--shadow-card);
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.quick-dialog-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.quick-dialog-title {
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.quick-dialog-close {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  color: var(--text-muted);
+  display: grid;
+  place-items: center;
+}
+
+.quick-dialog-close:hover {
+  background: var(--bg-chip-hover);
+  color: var(--text-primary);
+}
+
+.quick-dialog-desc {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+.quick-dialog-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.quick-dialog-row {
+  display: grid;
+  grid-template-columns: 74px 1fr 1fr;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 11px;
+  background: var(--bg-card-subtle);
+  border: 1px solid var(--border-subtle);
+}
+
+.quick-slot-label {
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.quick-num-field {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.quick-num-field input {
+  width: 100%;
+  height: 34px;
+  padding: 0 8px;
+  border-radius: 8px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-card);
+  font-family: var(--font-mono);
+  font-size: 0.88rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+.quick-num-field span {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.quick-dialog-error {
+  min-height: 18px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--red);
+}
+
+.quick-dialog-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 4px;
+}
+
+.quick-dialog-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.primary-btn {
+  height: 34px;
+  padding: 0 14px;
+  border-radius: 9px;
+  background: var(--blue);
+  color: #ffffff;
+  font-size: 0.8rem;
+  font-weight: 600;
+  transition: background-color var(--transition-fast);
+}
+
+.primary-btn:hover {
+  background: var(--blue-hover);
 }
 
 /* Log Panel Footer */
